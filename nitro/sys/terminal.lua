@@ -404,6 +404,19 @@ return function(A, ...)
     name = (name or ""):lower()
     if name == "" then return end
     local arg = (rest or ""):match("^(%S+)")
+    if name:sub(1, 1) == "/" then
+      -- /seuApp seuComando args: roda o comando do app sem abrir a janela
+      local appName = name:sub(2)
+      local cmdName = arg or ""
+      local argRest = (rest or ""):match("^%S+%s*(.-)%s*$") or ""
+      local res, err = A.runAppCommand(appName .. ".lua", cmdName, argRest)
+      if res then
+        for line in (res .. "\n"):gmatch("([^\n]*)\n") do out(line, C.text) end
+      else
+        out(tostring(err), C.err)
+      end
+      return
+    end
     local fn = cmds[name]
     if fn then
       local ok, err = pcall(fn, arg, rest)
