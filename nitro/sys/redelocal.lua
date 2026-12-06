@@ -10,6 +10,7 @@ return function(A, cfg, ...)
   local C, T, fs, cl, cp = A.C, A.T, A.fs, A.cl, A.cp
   local readFile, fmtSize = A.readFile, A.fmtSize
   local avAnalyzeFile = A.avAnalyzeFile
+  local CLIP = A.CLIP
 
   local PORT = 4242
   local LOG = "/nitro/rede.log"
@@ -474,7 +475,12 @@ return function(A, cfg, ...)
     if st.msg ~= "" then put(ix, msgY, st.msg, st.msgColor, C.panel, iw) end
   end
 
-  win.onTouch = function(self, x, y)
+  win.onTouch = function(self, x, y, btn)
+    -- botao do meio na caixa de mensagem cola a area de transferencia
+    if btn == 2 and y == inputY then
+      pasteClip()
+      return true
+    end
     if y == toolY then
       local id = hitButton(toolButtons(), x)
       if id == "search" then search()
@@ -515,7 +521,20 @@ return function(A, cfg, ...)
     return false
   end
 
-  win.onKey = function(self, char, code)
+  -- colagem da area de transferencia global (CLIP): quebras de linha viram espaco
+  local function pasteClip()
+    local t = tostring(CLIP.text or "")
+    t = t:gsub("[%c]", " ")
+    if t == "" then return end
+    st.input = (st.input .. t):sub(1, 120)
+  end
+
+  win.onKey = function(self, char, code, mods)
+    -- Shift+Insert cola a area de transferencia na mensagem
+    if code == 210 and mods and mods.shift then
+      pasteClip()
+      return true
+    end
     if st.mode == "pick" then
       if code == 200 then st.fsel = math.max(1, st.fsel - 1)
       elseif code == 208 then st.fsel = math.min(math.max(1, #st.files), st.fsel + 1)
