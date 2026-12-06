@@ -75,6 +75,9 @@ return function(A, cfg, shared, ...)
     elseif id == "look" then
       add(T.sTheme, themeName(), C.text, "theme")
       add(T.sWallpaper, cfg.wallpaper or "default", C.text, "open:wallpaper")
+      local sv = cfg.saver or "off"
+      local svTxt = (sv == "rain" and T.sSaverRain) or (sv == "black" and T.sSaverBlack) or T.sSaverOff
+      add(T.sSaverT, svTxt, C.text, "saver")
 
     elseif id == "apps" then
       add(T.mStore, T.bOpen, C.dim, "open:store")
@@ -207,6 +210,17 @@ return function(A, cfg, shared, ...)
       saveConfig(cfg)
       shared.refresh = true
       setMsg(T.lkAuto .. ": " .. ((nxt > 0) and string.format(T.lkMin, nxt) or T.lkNever), C.ok)
+    elseif action == "saver" then
+      local order = { "off", "rain", "black" }
+      local cur = cfg.saver or "off"
+      local nxt = order[1]
+      for i, v in ipairs(order) do
+        if v == cur then nxt = order[(i % #order) + 1] end
+      end
+      cfg.saver = nxt
+      saveConfig(cfg)
+      shared.refresh = true
+      setMsg(T.sSaverT, C.ok)
     elseif action == "netreset" then
       local h = fs.open("/nitro/permissoes.txt", "w")
       if h then
