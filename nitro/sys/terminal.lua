@@ -396,6 +396,79 @@ return function(A, ...)
     out(string.format(T.tmInstalled, found.name), C.ok)
   end
 
+  -- apelidos: salvos em /nitro/aliases.txt (nome=comando)
+  local ALIAS_FILE = "/nitro/aliases.txt"
+  local aliases = {}
+
+  local function loadAliases()
+    aliases = {}
+    local data = readFile(ALIAS_FILE)
+    if not data then return end
+    for line in data:gmatch("[^\n]+") do
+      local k, v = line:match("^([%w_%-]+)=(.+)$")
+      if k then aliases[k] = v end
+    end
+  end
+
+  local function saveAliases()
+    local lines = {}
+    for k, v in pairs(aliases) do lines[#lines + 1] = k .. "=" .. v end
+    fs.makeDirectory("/nitro")
+    local h = fs.open(ALIAS_FILE, "w")
+    if h then
+      fs.write(h, table.concat(lines, "\n") .. "\n")
+      fs.close(h)
+    end
+  end
+
+  cmds.alias = function(_, rest)
+    rest = rest or ""
+    if rest == "" then
+      local keys = {}
+      for k in pairs(aliases) do keys[#keys + 1] = k end
+      table.sort(keys)
+      if #keys == 0 then
+        out("(nenhum apelido)", C.dim)
+        return
+      end
+      for _, k in ipairs(keys) do out(k .. " = " .. aliases[k], C.text) end
+      return
+    end
+    local name, target = rest:match("^(%S+)%s+(.+)$")
+    if not name then
+      out(string.format(T.tmUsage, "alias <nome> <comando>"), C.warn)
+      return
+    end
+    name = name:lower()
+    if not name:match("^[%w_%-]+$") or #name > 16 then
+      out("nome invalido (letras, numeros, _ e -, ate 16)", C.err)
+      return
+    end
+    if cmds[name] then
+      out("esse nome ja e um comando do sistema", C.err)
+      return
+    end
+    target = target:match("^%s*(.-)%s*$")
+    local first = target:match("^(%S+)")
+    if not (cmds[first] or (first and first:sub(1, 1) == "/")) then
+      out("comando desconhecido: " .. tostring(first), C.err)
+      return
+    end
+    aliases[name] = target
+    saveAliases()
+    out("Apelido criado: " .. name, C.ok)
+  end
+
+  cmds.unalias = function(arg)
+    if not arg or not aliases[arg] then
+      out("apelido nao encontrado", C.err)
+      return
+    end
+    aliases[arg] = nil
+    saveAliases()
+    out("Apelido removido: " .. arg, C.ok)
+  end
+
   local function runLine(line)
     st.hist[#st.hist + 1] = line
     st.hpos = #st.hist + 1
@@ -403,6 +476,12 @@ return function(A, ...)
     local name, rest = line:match("^%s*(%S+)%s*(.-)%s*$")
     name = (name or ""):lower()
     if name == "" then return end
+    -- apelido: troca o nome pelo comando salvo (uma vez, sem encadear apelidos)
+    if aliases[name] then
+      line = aliases[name] .. ((rest and rest ~= "") and (" " .. rest) or "")
+      name, rest = line:match("^%s*(%S+)%s*(.-)%s*$")
+      name = (name or ""):lower()
+    end
     local arg = (rest or ""):match("^(%S+)")
     if name:sub(1, 1) == "/" then
       -- /seuApp seuComando args: roda o comando do app sem abrir a janela
@@ -472,6 +551,7 @@ return function(A, ...)
     return true
   end
 
+  loadAliases()
   out("Nitro OS Terminal " .. VERSION, C.accent)
   out(T.tmHelp, C.dim)
   return win
