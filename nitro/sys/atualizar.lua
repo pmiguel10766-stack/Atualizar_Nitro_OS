@@ -1,6 +1,6 @@
 -- Atualizar Nitro OS (nitro/sys/atualizar.lua)
 -- Carregado pelo sistema quando o app e aberto. Recebe A (a API do Nitro OS).
-return function(A, ...)
+return function(A, shared, ...)
   local T = A.T
   local C = A.C
   local VERSION = A.VERSION
@@ -78,10 +78,56 @@ local function updateApp()
     for _, path in ipairs(files) do pcall(fs.remove, "/" .. path .. ".new") end
   end
 
+  -- backup completo em /backup antes de trocar os arquivos (restaurado se algo falhar)
+  local BACKUP_DIR = "/backup"
+
+  local function copyFile(src, dst)
+    local h = fs.open(src)
+    if not h then return false end
+    local parts = {}
+    while true do
+      local c = fs.read(h, 4096)
+      if not c then break end
+      parts[#parts + 1] = c
+    end
+    fs.close(h)
+    local dir = dst:match("^(.*)/[^/]+$")
+    if dir and dir ~= "" then fs.makeDirectory(dir) end
+    local o = fs.open(dst, "w")
+    if not o then return false end
+    fs.write(o, table.concat(parts))
+    fs.close(o)
+    return true
+  end
+
+  -- copia os arquivos atuais para /backup; confere espaco livre antes
+  local function backupAll(files)
+    local need = 0
+    for _, path in ipairs(files) do
+      local target = "/" .. path
+      if fs.exists(target) then need = need + (fs.size(target) or 0) end
+    end
+    local free = (fs.spaceTotal() or 0) - (fs.spaceUsed() or 0)
+    if free < need * 2 + 20000 then
+      return false, "pouco espaco livre"
+    end
+    fs.makeDirectory(BACKUP_DIR)
+    for _, path in ipairs(files) do
+      local target = "/" .. path
+      if fs.exists(target) and not copyFile(target, BACKUP_DIR .. "/" .. path) then
+        return false, path
+      end
+    end
+    return true
+  end
+
   local function rollback(swapped)
     for _, path in ipairs(swapped) do
       local target = "/" .. path
-      if fs.exists(target .. ".bak") then
+      local bak = BACKUP_DIR .. "/" .. path
+      if fs.exists(bak) then
+        pcall(copyFile, bak, target)
+      elseif fs.exists(target .. ".bak") then
         pcall(fs.remove, target)
         pcall(fs.rename, target .. ".bak", target)
       end
@@ -135,7 +181,15 @@ local function updateApp()
       fs.close(hnd)
     end
 
-    -- fase 2: troca os arquivos (guarda .bak e desfaz tudo se algo falhar)
+    -- fase 2: backup completo em /backup, depois troca (desfaz tudo se algo falhar)
+    setStatus(T.uBackup, C.dim)
+    win.body(win)
+    local okB, bErr = backupAll(files)
+    if not okB then
+      removeNew(files)
+      failWith(T.uBackupFail .. " (" .. tostring(bErr) .. ")")
+      return
+    end
     setStatus(T.uApplying, C.dim)
     local swapped = {}
     for i, path in ipairs(files) do
@@ -156,8 +210,11 @@ local function updateApp()
       end
       swapped[#swapped + 1] = path
     end
+    -- sucesso: remove so os .bak (o backup completo em /backup fica guardado)
+    for _, path in ipairs(files) do pcall(fs.remove, "/" .. path .. ".bak") end
     st.pct = 100
     st.phase = "done"
+    if shared then shared.restartPending = true end
     setStatus(T.uDone, C.ok)
   end
 
