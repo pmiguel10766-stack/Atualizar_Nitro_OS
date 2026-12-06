@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.49**.
+Versão atual: **1.50**.
 
 ---
 
@@ -131,6 +131,7 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.50:** correção do erro MX-208 causado pela função de coleta de lixo, que não existe no OpenComputers.
 - **1.49:** protetor de tela (chuva de caracteres ou tela preta), em Configurações → Personalização.
 - **1.48:** área de transferência no Terminal e na Rede Local (Shift+Insert e botão do meio).
 - **1.47:** apelidos no Terminal (`alias`, `unalias`), salvos em `/nitro/aliases.txt`.
