@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.44**.
+Versão atual: **1.49**.
 
 ---
 
@@ -19,6 +19,7 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
 
 - 🖥️ **Interface gráfica:** área de trabalho com ícones, menu ◆ Nitro, barra de tarefas, janelas que podem ser arrastadas, minimizadas e maximizadas.
 - 🎨 **Temas e papéis de parede:** Vermelho Nitro, Azul, Roxo, **Halloween** e **Natal**. Papéis de parede em imagem, cor sólida ou vídeo em quadros.
+- 🌙 **Protetor de tela:** depois de 2 minutos parado, aparece **chuva de caracteres** ou **tela preta** (escolha em Configurações → Personalização).
 - 🔒 **Segurança:**
   - Tela de bloqueio (**Ctrl+L**, pelo menu, ou automático depois de X minutos parado).
   - Senha com bloqueio de **5 minutos** depois de 3 tentativas erradas (o tempo dobra a cada novo ciclo, até 30 minutos).
@@ -28,6 +29,9 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
   - Permissões por app: rede sem fio, portas próprias, rede com fio e criação de arquivos pedem aprovação (S, U, N ou Esc), e podem ser revogadas em Configurações → Privacidade.
 - 🌐 **Rede Local:** conversa com outros computadores por perto (mensagens e arquivos), com antivírus no recebimento. Compatível com o OpenOS (`openos/rede_local.lua`).
 - 🛠️ **Ferramentas de código:** Editor Lua com realce de sintaxe e números de linha, e biblioteca de trechos de código.
+- 📋 **Área de transferência global:** o texto copiado com Ctrl+Insert num editor pode ser colado com Shift+Insert ou com o botão do meio no Terminal e na Rede Local.
+- 🧠 **Gerenciamento de RAM:** antes de abrir um app, o sistema libera memória que não está em uso. Sem RAM suficiente, o app não abre e um aviso aparece. Com pouca RAM livre, aparece um aviso para fechar apps.
+- 💾 **Backup antes de atualizar:** o atualizador copia os arquivos atuais para `/backup` antes de trocar qualquer coisa, e restaura a partir dele se algo falhar.
 - 💾 **Recuperação pela BIOS:** a tela **Nitro BIOS** aceita F9 (menu de recuperação em estilo PhoenixBIOS) e F10 (reparar o sistema).
 - 🔔 **Avisos rápidos:** apps podem mostrar um aviso no canto da tela, que some sozinho depois de alguns segundos.
 
@@ -42,6 +46,7 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
 - **Calculadora:** operações básicas, percentagem e teclado.
 - **Monitor do Sistema:** RAM, energia e tempo ligado.
 - **Terminal seguro:** comandos de arquivos e rede (`ls`, `cd`, `cat`, `cp`, `mv`, `touch`, `echo`, `tail`, `mkdir`, `rm`, `net`, `ping`, `apps`, `install`, `history`, `help` e outros). Não executa código digitado.
+  - **Apelidos:** `alias <nome> <comando>` cria um atalho, `alias` lista e `unalias <nome>` apaga. Ficam salvos em `/nitro/aliases.txt`.
   - **Comandos de app:** `/nomedoapp comando args` roda um comando declarado por um app instalado, sem abrir a janela.
 - **Rede Local:** procura computadores, envia mensagens e arquivos, e bloqueia remetentes quando necessário.
 - **Impressora 3D:** imprime modelos (cubo, pilar, placa, escada) com texturas de pedra, madeira e ferro.
@@ -126,6 +131,11 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.49:** protetor de tela (chuva de caracteres ou tela preta), em Configurações → Personalização.
+- **1.48:** área de transferência no Terminal e na Rede Local (Shift+Insert e botão do meio).
+- **1.47:** apelidos no Terminal (`alias`, `unalias`), salvos em `/nitro/aliases.txt`.
+- **1.46:** gerenciamento de RAM: limpeza antes de abrir apps, aviso de RAM baixa.
+- **1.45:** backup completo em `/backup` antes de atualizar, com restauração se algo falhar.
 - **1.44:** comandos de app pelo Terminal (`/nomedoapp comando`).
 - **1.43:** correção dos métodos (`self:_init`) em apps instalados.
 - **1.42:** API da placa com fio (`nitro.wired`), com as mesmas regras das portas.
