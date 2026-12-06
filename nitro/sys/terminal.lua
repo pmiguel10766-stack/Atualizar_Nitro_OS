@@ -9,6 +9,7 @@ return function(A, ...)
   local C, fs, cp, VERSION, T = A.C, A.fs, A.cp, A.VERSION, A.T
   local httpGet, avScan = A.httpGet, A.avScan
   local netInfo, netTest, listInstalledApps = A.netInfo, A.netTest, A.listInstalledApps
+  local CLIP = A.CLIP
 
   local STORE_BASE = "https://raw.githubusercontent.com/pmiguel10766-stack/nitro-appstore/main/app/"
   local APPS_DIR = "/apps"
@@ -521,7 +522,20 @@ return function(A, ...)
   end
 
   -- devolve "close" quando o comando exit e digitado: o desktop fecha a janela
-  win.onKey = function(self, char, code)
+  -- colagem da area de transferencia global (CLIP): quebras de linha viram espaco
+  local function pasteClip()
+    local t = tostring(CLIP.text or "")
+    t = t:gsub("[%c]", " ")
+    if t == "" then return end
+    st.input = (st.input .. t):sub(1, 120)
+  end
+
+  win.onKey = function(self, char, code, mods)
+    -- Shift+Insert cola a area de transferencia
+    if code == 210 and mods and mods.shift then
+      pasteClip()
+      return true
+    end
     if code == 28 or char == 13 then
       local line = st.input
       st.input = ""
@@ -541,6 +555,15 @@ return function(A, ...)
       return true
     elseif char and char >= 32 and char < 127 and ulen(st.input) < 120 then
       st.input = st.input .. uchar(char)
+      return true
+    end
+    return false
+  end
+
+  -- botao do meio cola a area de transferencia
+  win.onTouch = function(self, x, y, btn)
+    if btn == 2 then
+      pasteClip()
       return true
     end
     return false
