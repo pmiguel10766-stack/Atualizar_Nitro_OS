@@ -2,10 +2,10 @@
   <img src="Imagem.jpg" alt="Banner do Nitro OS" width="100%" />
 </p>
 
-# Nitro OS 
+# Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.38**.
+Versão atual: **1.44**.
 
 ---
 
@@ -23,25 +23,30 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
   - Tela de bloqueio (**Ctrl+L**, pelo menu, ou automático depois de X minutos parado).
   - Senha com bloqueio de **5 minutos** depois de 3 tentativas erradas (o tempo dobra a cada novo ciclo, até 30 minutos).
   - Antivírus que analisa o código antes de instalar ou executar, com painel de cartões e histórico.
+  - **Modo seguro:** segure **Shift** ao ligar para iniciar sem os apps instalados.
+  - **Nitro SOS:** depois de 3 falhas seguidas no boot, abre um modo de emergência que confere os arquivos do sistema e repara só depois de confirmação.
+  - Permissões por app: rede sem fio, portas próprias, rede com fio e criação de arquivos pedem aprovação (S, U, N ou Esc), e podem ser revogadas em Configurações → Privacidade.
 - 🌐 **Rede Local:** conversa com outros computadores por perto (mensagens e arquivos), com antivírus no recebimento. Compatível com o OpenOS (`openos/rede_local.lua`).
 - 🛠️ **Ferramentas de código:** Editor Lua com realce de sintaxe e números de linha, e biblioteca de trechos de código.
 - 💾 **Recuperação pela BIOS:** a tela **Nitro BIOS** aceita F9 (menu de recuperação em estilo PhoenixBIOS) e F10 (reparar o sistema).
+- 🔔 **Avisos rápidos:** apps podem mostrar um aviso no canto da tela, que some sozinho depois de alguns segundos.
 
 ---
 
 ## 📱 Aplicativos Nativos
 
-- **Arquivos:** navega pelo disco, abre, cria, renomeia, move, copia e apaga arquivos e pastas.
+- **Arquivos:** navega pelo disco, abre, cria, renomeia, move, copia e apaga arquivos e pastas. Arquivos do sistema (`/init.lua`, `/nitro`) são protegidos.
 - **Editor de Texto:** edita arquivos de texto, com copiar e colar (Ctrl+Insert / Shift+Insert) e colar com o botão do meio.
 - **Editor Lua:** edita código com cores por tipo de palavra, números de linha e indentação automática. Não executa o código.
 - **Notas:** anotações guardadas em `/notas`.
 - **Calculadora:** operações básicas, percentagem e teclado.
 - **Monitor do Sistema:** RAM, energia e tempo ligado.
 - **Terminal seguro:** comandos de arquivos e rede (`ls`, `cd`, `cat`, `cp`, `mv`, `touch`, `echo`, `tail`, `mkdir`, `rm`, `net`, `ping`, `apps`, `install`, `history`, `help` e outros). Não executa código digitado.
+  - **Comandos de app:** `/nomedoapp comando args` roda um comando declarado por um app instalado, sem abrir a janela.
 - **Rede Local:** procura computadores, envia mensagens e arquivos, e bloqueia remetentes quando necessário.
 - **Impressora 3D:** imprime modelos (cubo, pilar, placa, escada) com texturas de pedra, madeira e ferro.
 - **Configurações:** categorias Sistema, Rede, Personalização, Aplicativos, Contas, Hora e idioma, Privacidade e Atualização.
-- **Atualizar Nitro OS:** verifica e instala a versão nova a partir do GitHub.
+- **Atualizar Nitro OS:** verifica e instala a versão nova a partir do GitHub. Se houver reinício pendente, o item **Reiniciar** do menu mostra **[!]**.
 - **Trocar Fundo:** escolhe o papel de parede.
 - **GitDown:** baixa arquivos do GitHub para `/Download`. Pode executar com acesso total ou em modo restrito.
 - **Antivírus:** analisa arquivos `.lua` em busca de padrões perigosos, sem executá-los. Painel com cartões para vírus, conta, rede, apps, integridade e desempenho.
@@ -61,9 +66,17 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
 - **Ambiente restrito:** apps instalados não têm acesso ao sistema. Eles usam a API `nitro`, que permite:
   - desenhar na tela e ler o tamanho da tela (`nitro.put`, `nitro.rect`, `nitro.gpu`);
   - ler arquivos só de `/apps` e `/Download`, e gravar só em `/Download`;
+  - criar pastas só dentro de `/Download` (`nitro.mkdir`);
+  - guardar configurações em `/cfg/<app>/` (`nitro.cfg.save` e `nitro.cfg.load`);
+  - criar arquivos de texto em `/` (`nitro.files.create`), com permissão;
+  - abrir outros apps do sistema (`nitro.window.open`), no máximo 5 por sessão;
+  - usar a rede sem fio na porta 4343, ou portas próprias de 5000 a 5999, com permissão para cada porta (`nitro.net`);
+  - usar a placa com fio, com as mesmas regras de portas (`nitro.wired`);
+  - mostrar avisos rápidos (`nitro.notify`), até 6 por minuto;
   - acessar a internet só em sites do GitHub;
   - esperar eventos com `nitro.pull`.
   Não há acesso a `component`, `computer`, `os`, `debug` nem `load`.
+- **Mensagens da rede:** cada app só recebe mensagens das portas que ele abriu.
 - **Instalação segura:** a AppStore e o Terminal (`install`) analisam o código com o antivírus antes de gravar em `/apps`.
 
 ---
@@ -91,15 +104,20 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
 2. Ou aperte **F9** (Recuperação) e escolha **Reinstalar** para usar o instalador completo.
 
 **Opção 2 – pelo OpenOS**
+
+Instalar o sistema (o lançador baixa o instalador):
 ```bash
 rm /init.lua
 wget -f https://raw.githubusercontent.com/pmiguel10766-stack/-opencomputers-script/refs/heads/main/installer.lua /init.lua
-Reboot
+reboot
 ```
-ou
+
+Gravar a BIOS (só se precisar atualizar a EEPROM):
 ```bash
-wget https://raw.githubusercontent.com/pmiguel10766-stack/-opencomputers-script/refs/heads/main/nitro_bios.lua nitro_bios.lua && flash nitro_bios.lua && rm nitro_bios.lua
-Reboot
+wget -f https://raw.githubusercontent.com/pmiguel10766-stack/-opencomputers-script/refs/heads/main/nitro_bios.lua nitro_bios.lua
+flash nitro_bios.lua "Nitro BIOS"
+rm nitro_bios.lua
+reboot
 ```
 
 **Atualizar um sistema já instalado:** abra **Configurações → Atualizar Nitro OS → Verificar atualização → Atualizar agora**.
@@ -107,7 +125,21 @@ Reboot
 ---
 
 ## 📝 Histórico recente
-- **1.38:** novo API
+
+- **1.44:** comandos de app pelo Terminal (`/nomedoapp comando`).
+- **1.43:** correção dos métodos (`self:_init`) em apps instalados.
+- **1.42:** API da placa com fio (`nitro.wired`), com as mesmas regras das portas.
+- **1.41:** avisos rápidos na tela (`nitro.notify`).
+- **1.40:** o Explorador de Arquivos não apaga, renomeia, cria nem move nada em `/init.lua` ou `/nitro`.
+- **1.39:** portas próprias de app (5000 a 5999), e mensagens entregues só às portas do próprio app.
+- **1.38:** `pcall` liberado no ambiente dos apps; recorde do jogo protegido quando não há `nitro.cfg`.
+- **1.37:** `nitro.mkdir` (só dentro de `/Download`).
+- **1.36:** configurações por app em `/cfg/<app>/` (`nitro.cfg`).
+- **1.35:** abrir outros apps (`nitro.window`) e criar arquivos de texto (`nitro.files.create`), com permissão.
+- **1.34:** reinício pendente depois da atualização, com **[!]** no menu.
+- **1.33:** modo seguro: segure Shift ao ligar.
+- **1.32:** API de rede (`nitro.net`) com permissão na porta 4343.
+- **1.31:** Nitro SOS: modo de emergência depois de 3 falhas no boot.
 - **1.30:** apps instalados rodam em ambiente restrito (API `nitro`).
 - **1.29:** bloqueio de 5 minutos depois de 3 senhas erradas.
 - **1.28:** colar com o botão do meio nos editores.
