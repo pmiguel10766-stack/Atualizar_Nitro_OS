@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.53**.
+Versão atual: **1.54**.
 
 ---
 
@@ -108,6 +108,7 @@ Os apps da AppStore recebem a tabela `nitro`. Estas são as funções e os limit
 | `nitro.wired` | Placa com fio: `card()`, `door(porta)`, `send(endereço, porta, texto)` | Mesmas regras de portas |
 | `nitro.notify(texto, tipo)` | Aviso no canto da tela | Até 40 caracteres; máx. 6 por minuto |
 | `nitro.web(url)` | Baixa texto | Só `raw.githubusercontent.com` e `api.github.com`; máx. 64 KB |
+| `nitro.ia(prompt)` | Envia texto à IA local e devolve o texto da resposta | Só `http://127.0.0.1:8080/ia`; prompt máx. 1000 caracteres; resposta máx. 8 KB; 15 s; 1 pedido por vez; pede permissão |
 
 **Regras das portas:**
 - Um app só pode **enviar** por uma porta que ele mesmo abriu com `door`. Por isso, quem envia para outro computador também abre a porta de destino antes.
@@ -165,6 +166,7 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.54:** `nitro.ia(prompt)`: IA local (servidor no mesmo computador), com permissão por app.
 - **1.53:** Impressora 3D com modo **Grade** (12 camadas, pintura por célula, paleta e limpeza por camada).
 - **1.52:** correção de manifesto e arquivos do núcleo para o atualizador.
 - **1.51:** o núcleo ficou dentro do limite de variáveis locais do OpenComputers (correção do erro MX-203).
