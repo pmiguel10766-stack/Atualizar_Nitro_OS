@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.50**.
+Versão atual: **1.53**.
 
 ---
 
@@ -49,7 +49,7 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
   - **Apelidos:** `alias <nome> <comando>` cria um atalho, `alias` lista e `unalias <nome>` apaga. Ficam salvos em `/nitro/aliases.txt`.
   - **Comandos de app:** `/nomedoapp comando args` roda um comando declarado por um app instalado, sem abrir a janela.
 - **Rede Local:** procura computadores, envia mensagens e arquivos, e bloqueia remetentes quando necessário.
-- **Impressora 3D:** imprime modelos (cubo, pilar, placa, escada) com texturas de pedra, madeira e ferro.
+- **Impressora 3D:** dois modos. **Fixos** imprime modelos prontos (cubo, pilar, placa, escada). **Grade** monta um modelo livre em 12 camadas de 8×8 células, pintado com pedra, pedregulho, madeira ou ferro. Células vizinhas da mesma cor viram uma caixa só, para gastar menos blocos.
 - **Configurações:** categorias Sistema, Rede, Personalização, Aplicativos, Contas, Hora e idioma, Privacidade e Atualização.
 - **Atualizar Nitro OS:** verifica e instala a versão nova a partir do GitHub. Se houver reinício pendente, o item **Reiniciar** do menu mostra **[!]**.
 - **Trocar Fundo:** escolhe o papel de parede.
@@ -83,6 +83,40 @@ O **Nitro OS** roda em computadores com pouca memória (384 KB de RAM) e traz um
   Não há acesso a `component`, `computer`, `os`, `debug` nem `load`.
 - **Mensagens da rede:** cada app só recebe mensagens das portas que ele abriu.
 - **Instalação segura:** a AppStore e o Terminal (`install`) analisam o código com o antivírus antes de gravar em `/apps`.
+
+---
+
+## 🔌 API `nitro` (referência rápida)
+
+Os apps da AppStore recebem a tabela `nitro`. Estas são as funções e os limites atuais.
+
+| Função | O que faz | Limite |
+| :--- | :--- | :--- |
+| `nitro.put(x, y, texto, cor, fundo, largura)` | Escreve texto | Coordenadas da **tela**: some `self.x` e `self.y` |
+| `nitro.rect(x, y, w, h, cor)` | Preenche retângulo | Coordenadas da **tela** |
+| `nitro.colors` | Cores do tema: text, dim, accent, ok, warn, err, bg, panel, barbg | Use em vez de cores fixas |
+| `nitro.gpu` | Resolução e cores da placa de vídeo | Só leitura de tamanho |
+| `nitro.pull(segundos)` | Espera um evento | Use em toda espera |
+| `nitro.readFile(caminho)` | Lê arquivo | Só `/apps` e `/Download` |
+| `nitro.listDir(caminho)` | Lista pasta | Só `/apps` e `/Download` |
+| `nitro.writeFile(caminho, texto)` | Grava arquivo | Só `/Download`, máx. 64 KB |
+| `nitro.mkdir(caminho)` | Cria pasta | Só dentro de `/Download` |
+| `nitro.cfg.save(app, tabela)` / `nitro.cfg.load(app)` | Configurações do app | Em `/cfg/<app>/`, máx. 16 KB |
+| `nitro.files.create(caminho, texto)` | Cria arquivo de texto em `/` | Pede permissão; nunca sobrescreve |
+| `nitro.window.open(app)` | Abre outro app do sistema | Máx. 5 por sessão |
+| `nitro.net` | Rede sem fio: `card()`, `id()`, `door(porta)`, `sendDoor(endereço, porta, texto)` | Porta 4343 ou 5000 a 5999; cada porta pede permissão |
+| `nitro.wired` | Placa com fio: `card()`, `door(porta)`, `send(endereço, porta, texto)` | Mesmas regras de portas |
+| `nitro.notify(texto, tipo)` | Aviso no canto da tela | Até 40 caracteres; máx. 6 por minuto |
+| `nitro.web(url)` | Baixa texto | Só `raw.githubusercontent.com` e `api.github.com`; máx. 64 KB |
+
+**Regras das portas:**
+- Um app só pode **enviar** por uma porta que ele mesmo abriu com `door`. Por isso, quem envia para outro computador também abre a porta de destino antes.
+- Um app só **recebe** mensagens das portas que abriu.
+- Cada porta pede permissão na primeira vez (**S** sempre, **U** uma vez, **N** bloquear, **Esc** recusar nesta sessão).
+
+**Comandos de app:** um app pode declarar uma tabela `commands`. Cada função recebe os argumentos e devolve um texto, e o Terminal roda com `/nomedoapp comando args`, sem abrir a janela.
+
+**Janelas de app:** o app declara `title`, `w`, `h`, `body(self, nitro)`, e opcionalmente `onKey`, `onTouch`, `onModem` e `live`. Dentro de `body`, o desenho usa `self.x` e `self.y` como origem.
 
 ---
 
@@ -131,6 +165,9 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.53:** Impressora 3D com modo **Grade** (12 camadas, pintura por célula, paleta e limpeza por camada).
+- **1.52:** correção de manifesto e arquivos do núcleo para o atualizador.
+- **1.51:** o núcleo ficou dentro do limite de variáveis locais do OpenComputers (correção do erro MX-203).
 - **1.50:** correção do erro MX-208 causado pela função de coleta de lixo, que não existe no OpenComputers.
 - **1.49:** protetor de tela (chuva de caracteres ou tela preta), em Configurações → Personalização.
 - **1.48:** área de transferência no Terminal e na Rede Local (Shift+Insert e botão do meio).
