@@ -332,6 +332,77 @@ return function(A, ...)
     if ok and res then out(T.tmMoved, C.ok) else out(T.errPrefix .. src, C.err) end
   end
 
+  -- oppm: le o mesmo indice da AppStore (apps.lua). Passo 1: list e info.
+  local function lerIndice()
+    local data, err = httpGet(STORE_BASE .. "apps.lua", 15)
+    if not data then return nil, tostring(err) end
+    local f = load(data, "=apps", "t", {})
+    local okL, list = false, nil
+    if f then okL, list = pcall(f) end
+    if not okL or type(list) ~= "table" then return nil, "indice invalido" end
+    local apps = {}
+    for _, a in ipairs(list) do
+      if type(a) == "table" and type(a.name) == "string" and type(a.file) == "string" then
+        apps[#apps + 1] = a
+      end
+    end
+    return apps
+  end
+
+  local function jaInstalado(file)
+    local ok, existe = pcall(fs.exists, "/apps/" .. file)
+    return ok and existe == true
+  end
+
+  cmds.oppm = function(_, rest)
+    local sub, arg = (rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    sub = string.lower(sub or "")
+    arg = arg or ""
+    if sub == "list" then
+      local apps, err = lerIndice()
+      if not apps then
+        out(err, C.err)
+        return
+      end
+      out("Pacotes disponiveis (" .. #apps .. "):", C.accent)
+      for _, a in ipairs(apps) do
+        local inst = jaInstalado(a.file)
+        local marca = inst and "[instalado] " or "            "
+        out(marca .. a.name .. "  v" .. tostring(a.ver or "?") .. "  " .. tostring(a.cat or ""),
+          inst and C.ok or C.text)
+      end
+      return
+    elseif sub == "info" then
+      if arg == "" then
+        out("Use: oppm info <nome>", C.warn)
+        return
+      end
+      local apps, err = lerIndice()
+      if not apps then
+        out(err, C.err)
+        return
+      end
+      local low = string.lower(arg)
+      for _, a in ipairs(apps) do
+        local file = string.lower(a.file)
+        if string.lower(a.name) == low or file == low or file == low .. ".lua" then
+          local inst = jaInstalado(a.file)
+          out("Nome:      " .. a.name, C.text)
+          out("Arquivo:   " .. a.file, C.text)
+          out("Categoria: " .. tostring(a.cat or "-"), C.text)
+          out("Versao:    " .. tostring(a.ver or "-"), C.text)
+          out("Descricao: " .. tostring(a.desc or "-"), C.text)
+          out("Origem:    " .. STORE_BASE .. a.file, C.dim)
+          out("Estado:    " .. (inst and "instalado em /apps" or "nao instalado"), inst and C.ok or C.warn)
+          return
+        end
+      end
+      out(string.format(T.tmNoApp, arg), C.err)
+      return
+    end
+    out("Use: oppm list | oppm info <nome>", C.warn)
+  end
+
   -- instala um app da AppStore pelo nome (mesma analise do Antivirus)
   cmds.install = function(_, rest)
     local wanted = (rest or ""):match("^%s*(.-)%s*$")
