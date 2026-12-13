@@ -83,6 +83,14 @@ return function(A, cfg, shared, ...)
       add(T.mStore, T.bOpen, C.dim, "open:store")
       add(T.mMyApps, string.format(T.svAppsCount, #listInstalledApps()), C.text, "open:myapps")
       add(T.mAntivirus, T.bOpen, C.dim, "open:antivirus")
+      local apNome = T.autoNone
+      if cfg.autostart then
+        apNome = T.autoMissing
+        for _, a in ipairs(listInstalledApps()) do
+          if a.path == cfg.autostart then apNome = a.name end
+        end
+      end
+      add(T.sAutoStart, apNome, C.text, "autostart")
 
     elseif id == "acc" then
       add(T.sUser, cfg.user or "", C.text, "user")
@@ -210,6 +218,18 @@ return function(A, cfg, shared, ...)
       saveConfig(cfg)
       shared.refresh = true
       setMsg(T.lkAuto .. ": " .. ((nxt > 0) and string.format(T.lkMin, nxt) or T.lkNever), C.ok)
+    elseif action == "autostart" then
+      -- cicla: nenhum -> app 1 -> app 2 -> ... -> nenhum
+      local apps = listInstalledApps()
+      local cur = cfg.autostart
+      local nxt = apps[1] and apps[1].path or nil
+      for i, a in ipairs(apps) do
+        if a.path == cur then nxt = apps[i + 1] and apps[i + 1].path or nil end
+      end
+      cfg.autostart = nxt
+      saveConfig(cfg)
+      shared.refresh = true
+      setMsg(T.sAutoStart, C.ok)
     elseif action == "saver" then
       local order = { "off", "rain", "black" }
       local cur = cfg.saver or "off"
