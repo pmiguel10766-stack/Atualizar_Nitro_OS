@@ -19,7 +19,7 @@ return function(A, ...)
   setWinGeom(win, 60, 18)
   local ix, iw = win.x + 2, win.w - 4
   local rows = win.h - 5
-  local st = { cwd = "/", lines = {}, colors = {}, input = "", hist = {}, hpos = 1, exit = false }
+  local st = { cwd = "/", lines = {}, colors = {}, input = "", hist = {}, hpos = 1, exit = false, scroll = 0 }
 
   local function out(text, color)
     st.lines[#st.lines + 1] = text
@@ -27,7 +27,10 @@ return function(A, ...)
     while #st.lines > 300 do
       table.remove(st.lines, 1)
       table.remove(st.colors, 1)
+      if st.scroll > 0 then st.scroll = math.max(0, st.scroll - 1) end
     end
+    -- rolando para cima: a linha nova nao empurra o que voce esta lendo
+    if st.scroll > 0 then st.scroll = st.scroll + 1 end
   end
 
   local function resolve(arg)
@@ -579,12 +582,18 @@ return function(A, ...)
 
   win.body = function(self)
     rect(self.x + 1, self.y + 1, self.w - 2, self.h - 2, C.panel)
-    local first = math.max(1, #st.lines - rows + 1)
+    local maxScroll = math.max(0, #st.lines - rows)
+    if st.scroll > maxScroll then st.scroll = maxScroll end
+    local first = math.max(1, #st.lines - rows + 1 - st.scroll)
     for n = 0, rows - 1 do
       local idx = first + n
       if st.lines[idx] then
         put(ix, self.y + 1 + n, st.lines[idx], st.colors[idx] or C.text, C.panel, iw)
       end
+    end
+    if st.scroll > 0 then
+      local aviso = " ^ rolagem: PgDn ou End volta "
+      put(ix + iw - #aviso, self.y, aviso, C.bg, C.accent, #aviso)
     end
     rect(ix, self.y + self.h - 3, iw, 1, C.barbg)
     local prompt = st.cwd .. "> " .. st.input .. "_"
@@ -605,6 +614,20 @@ return function(A, ...)
     -- Shift+Insert cola a area de transferencia
     if code == 210 and mods and mods.shift then
       pasteClip()
+      return true
+    end
+    -- rolagem da saida: PageUp, PageDown, Home, End
+    if code == 201 then
+      st.scroll = st.scroll + math.max(1, rows - 1)
+      return true
+    elseif code == 209 then
+      st.scroll = math.max(0, st.scroll - math.max(1, rows - 1))
+      return true
+    elseif code == 199 then
+      st.scroll = #st.lines
+      return true
+    elseif code == 207 then
+      st.scroll = 0
       return true
     end
     if code == 28 or char == 13 then
@@ -629,6 +652,16 @@ return function(A, ...)
       return true
     end
     return false
+  end
+
+  -- roda do mouse: dir > 0 sobe (linhas antigas), dir < 0 desce
+  win.onScroll = function(self, dir)
+    if dir > 0 then
+      st.scroll = st.scroll + 3
+    elseif dir < 0 then
+      st.scroll = math.max(0, st.scroll - 3)
+    end
+    return true
   end
 
   -- botao do meio cola a area de transferencia
