@@ -208,12 +208,22 @@ return function(A, ...)
       end
       -- grade da camada atual
       local gx0, gy0 = gridOrigin()
+      -- moldura da grade
+      rect(gx0 - 1, gy0 - 1, GRID_N * CELL_W + 2, GRID_N + 2, C.barbg)
       local camada = st.grade[st.layer] or {}
       for z = 1, GRID_N do
         for x = 1, GRID_N do
           local v = (camada[z] and camada[z][x]) or 0
-          local cor = (v == 0) and 0x2A2A2A or PALETA[v].cor
-          put(gx0 + (x - 1) * CELL_W, gy0 + (z - 1), string.rep(" ", CELL_W - 1), C.text, cor)
+          local xx = gx0 + (x - 1) * CELL_W
+          local yy = gy0 + (z - 1)
+          if v == 0 then
+            -- celula vazia: fundo escuro com ponto, para ver o quadriculado
+            put(xx, yy, string.rep(" ", CELL_W), C.dim, 0x202020)
+            put(xx + math.floor(CELL_W / 2), yy, ".", C.dim, 0x202020)
+          else
+            -- celula pintada: bloco inteiro na cor do material, sem espaco entre celulas
+            put(xx, yy, string.rep(" ", CELL_W), C.text, PALETA[v].cor)
+          end
         end
       end
       -- paleta
