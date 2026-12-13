@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.57**.
+Versão atual: **1.58**.
 
 ---
 
@@ -166,6 +166,7 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.58:** Configurações → Aplicativos: "Iniciar app ao ligar" (abre um app escolhido ao iniciar, com checagem de RAM).
 - **1.57:** Terminal com rolagem da saída: PageUp, PageDown, Home, End e roda do mouse.
 - **1.56:** comando `oppm list` e `oppm info <nome>` no Terminal (lê o índice da AppStore).
 - **1.55:** Impressora 3D: grade com células sólidas, moldura e ponto nas células vazias.
