@@ -83,11 +83,63 @@ return function(A, shared, ...)
           name = a.name, file = a.file, desc = tostring(a.desc or ""),
           cat = known and cat or "ferramentas",
           ver = a.ver and tostring(a.ver) or nil,
+          logo = (a.logo == true),
+          icon_id = (type(a.icon_id) == "string" and a.icon_id:match("^[%w_%-]+$")) and a.icon_id or nil,
         }
       end
     end
     if #out == 0 then return nil end
     return out
+  end
+
+  -- icones de app (8x6): so baixa se o app tiver logo = true no apps.lua
+  local ICON_DIR = "/nitro/icons"
+  local LOGO_BASE = "https://raw.githubusercontent.com/pmiguel10766-stack/nitro-appstore/main/Logo/"
+
+  -- aceita so uma tabela de dados: sem chamadas de funcao, sem palavras perigosas
+  local function iconeSeguro(data)
+    if #data > 4096 then return nil end
+    if data:find("(", 1, true) or data:find(")", 1, true) then return nil end
+    if data:find("function", 1, true) or data:find("require", 1, true) or data:find("load", 1, true)
+        or data:find("os%.") or data:find("io%.") or data:find("_G", 1, true) then
+      return nil
+    end
+    local f = load(data, "=logo", "t", {})
+    if not f then return nil end
+    local ok, t = pcall(f)
+    if not ok or type(t) ~= "table" or type(t.rows) ~= "table" or #t.rows ~= 6 then return nil end
+    local pal = (type(t.palette) == "table") and t.palette or {}
+    for _, row in ipairs(t.rows) do
+      if type(row) ~= "string" or #row ~= 8 then return nil end
+      for i = 1, 8 do
+        local ch = row:sub(i, i)
+        if ch ~= "." and pal[ch] == nil then return nil end
+      end
+    end
+    return data
+  end
+
+  local function obterLogo(a)
+    if a.logo ~= true or not a.icon_id then return end
+    local destino = ICON_DIR .. "/" .. a.icon_id .. ".lua"
+    local mapa = ICON_DIR .. "/" .. a.file .. ".map"
+    local jaTem = false
+    pcall(function() jaTem = fs.exists(destino) end)
+    if jaTem then
+      -- cache existe: so garante o vinculo app -> icone
+      local vh = fs.open(mapa, "w")
+      if vh then fs.write(vh, a.icon_id); fs.close(vh) end
+      return
+    end
+    local data = httpGet(LOGO_BASE .. a.icon_id .. ".lua", 15)
+    if not data then return end
+    local ok = iconeSeguro(data)
+    if not ok then return end
+    fs.makeDirectory(ICON_DIR)
+    local hnd = fs.open(destino, "w")
+    if hnd then fs.write(hnd, ok); fs.close(hnd) end
+    local vh = fs.open(mapa, "w")
+    if vh then fs.write(vh, a.icon_id); fs.close(vh) end
   end
 
   local function loadIndex()
@@ -104,6 +156,7 @@ return function(A, shared, ...)
       return
     end
     st.index = list
+    for _, a in ipairs(list) do pcall(obterLogo, a) end
     setMsg(T.stRepo, C.dim)
   end
 
