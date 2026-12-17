@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.60**.
+Versão atual: **1.63**.
 
 ---
 
@@ -98,6 +98,7 @@ Os apps da AppStore recebem a tabela `nitro`. Estas são as funções e os limit
 | `nitro.gpu` | Resolução e cores da placa de vídeo | Só leitura de tamanho |
 | `nitro.pull(segundos)` | Espera um evento | Use em toda espera |
 | `nitro.uptime()` | Tempo ligado em segundos (para medir tempo de resposta) | Só leitura |
+| `nitro.sysinfo()` | Memória livre e total, disco usado e total, energia e tempo ligado | Só leitura; campos ausentes se o mod não informar |
 | `nitro.readFile(caminho)` | Lê arquivo | Só `/apps` e `/Download` |
 | `nitro.listDir(caminho)` | Lista pasta | Só `/apps` e `/Download` |
 | `nitro.writeFile(caminho, texto)` | Grava arquivo | Só `/Download`, máx. 64 KB |
@@ -167,6 +168,9 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.63:** AppStore baixa o ícone 8×6 dos apps com `logo = true` (Logo/<icon_id>.lua), valida e guarda em `/nitro/icons/`; o desktop usa esse ícone.
+- **1.62:** Monitor do Sistema (nativo, em `nitro/sys/`): RAM, disco, energia e tempo ligado; CPU marcada como n/d.
+- **1.61:** `nitro.sysinfo()` na API dos apps (memória, disco, energia e tempo ligado; só leitura).
 - **1.60:** tela de bateria no boot: com 5% ou menos de energia, mostra bateria vazia por 3 segundos (só se o computador informar a energia).
 - **1.59:** `nitro.uptime()` na API dos apps (tempo ligado em segundos, só leitura).
 - **1.58:** Configurações → Aplicativos: "Iniciar app ao ligar" (abre um app escolhido ao iniciar, com checagem de RAM).
