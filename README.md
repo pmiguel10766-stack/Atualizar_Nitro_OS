@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.58**.
+Versão atual: **1.60**.
 
 ---
 
@@ -97,6 +97,7 @@ Os apps da AppStore recebem a tabela `nitro`. Estas são as funções e os limit
 | `nitro.colors` | Cores do tema: text, dim, accent, ok, warn, err, bg, panel, barbg | Use em vez de cores fixas |
 | `nitro.gpu` | Resolução e cores da placa de vídeo | Só leitura de tamanho |
 | `nitro.pull(segundos)` | Espera um evento | Use em toda espera |
+| `nitro.uptime()` | Tempo ligado em segundos (para medir tempo de resposta) | Só leitura |
 | `nitro.readFile(caminho)` | Lê arquivo | Só `/apps` e `/Download` |
 | `nitro.listDir(caminho)` | Lista pasta | Só `/apps` e `/Download` |
 | `nitro.writeFile(caminho, texto)` | Grava arquivo | Só `/Download`, máx. 64 KB |
@@ -166,6 +167,8 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.60:** tela de bateria no boot: com 5% ou menos de energia, mostra bateria vazia por 3 segundos (só se o computador informar a energia).
+- **1.59:** `nitro.uptime()` na API dos apps (tempo ligado em segundos, só leitura).
 - **1.58:** Configurações → Aplicativos: "Iniciar app ao ligar" (abre um app escolhido ao iniciar, com checagem de RAM).
 - **1.57:** Terminal com rolagem da saída: PageUp, PageDown, Home, End e roda do mouse.
 - **1.56:** comando `oppm list` e `oppm info <nome>` no Terminal (lê o índice da AppStore).
