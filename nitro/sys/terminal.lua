@@ -403,7 +403,16 @@ return function(A, ...)
       out(string.format(T.tmNoApp, arg), C.err)
       return
     end
-    out("Use: oppm list | oppm info <nome>", C.warn)
+    if sub == "install" then
+      -- mesma instalacao segura do comando install (download, antivirus, grava em /apps)
+      if arg == "" then
+        out("Use: oppm install <nome>", C.warn)
+        return
+      end
+      cmds.install(nil, arg)
+      return
+    end
+    out("Use: oppm list | oppm info <nome> | oppm install <nome>", C.warn)
   end
 
   -- instala um app da AppStore pelo nome (mesma analise do Antivirus)
