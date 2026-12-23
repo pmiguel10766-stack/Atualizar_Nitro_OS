@@ -8,6 +8,9 @@ return function(A, cfg, shared, ...)
   local C, T, cp = A.C, A.T, A.cp
   local langs, THEMES, themeIndex, applyTheme = A.langs, A.THEMES, A.themeIndex, A.applyTheme
   local saveConfig, hash, setLang = A.saveConfig, A.hash, A.setLang
+  local horaAjustada, aplicarHora = A.horaAjustada, A.aplicarHora
+  -- fusos disponiveis (nome do texto, horas em relacao ao relogio do mundo)
+  local FUSOS = { { h = 0, n = "fusoPadrao" }, { h = -3, n = "fusoBr" }, { h = -5, n = "fusoEst" }, { h = -8, n = "fusoPac" } }
   local netInfo, netTest, fmtTime = A.netInfo, A.netTest, A.fmtTime
   local listInstalledApps = A.listInstalledApps
   local fs, readFile = A.fs, A.readFile
@@ -39,7 +42,7 @@ return function(A, cfg, shared, ...)
   end
 
   local function clockText()
-    local ok, t = pcall(os.date, "%d/%m/%Y %H:%M")
+    local ok, t = pcall(os.date, "%d/%m/%Y %H:%M", horaAjustada())
     return ok and t or fmtTime(cp.uptime())
   end
 
@@ -102,6 +105,15 @@ return function(A, cfg, shared, ...)
     elseif id == "time" then
       add(T.sLang, langs[cfg.lang].name, C.text, "lang")
       add(T.cClock, clockText(), C.text)
+      local adj = tonumber(cfg.horaSeg) or 0
+      add(T.hrAdj, string.format("%+d min", math.floor(adj / 60)), C.text, "hora0")
+      add(T.hrPlus, "+15", C.text, "hora+")
+      add(T.hrMinus, "-15", C.text, "hora-")
+      local fusoNome = T.fusoPadrao
+      for _, f in ipairs(FUSOS) do
+        if (tonumber(cfg.fusoH) or 0) == f.h then fusoNome = T[f.n] end
+      end
+      add(T.sFuso, fusoNome, C.text, "fuso")
 
     elseif id == "priv" then
       local hidden = 0
@@ -196,6 +208,34 @@ return function(A, cfg, shared, ...)
       saveConfig(cfg)
       shared.refresh = true
       setMsg(T.sTheme .. ": " .. themeName(), C.ok)
+    elseif action == "hora+" or action == "hora-" or action == "hora0" then
+      -- ajuste em passos de 15 min, limitado a +-12 horas
+      local cur = tonumber(cfg.horaSeg) or 0
+      if action == "hora0" then
+        cur = 0
+      elseif action == "hora+" then
+        cur = cur + 900
+      else
+        cur = cur - 900
+      end
+      if cur > 43200 then cur = cur - 86400 elseif cur < -43200 then cur = cur + 86400 end
+      cfg.horaSeg = cur
+      aplicarHora(cfg)
+      saveConfig(cfg)
+      shared.refresh = true
+      setMsg(T.hrAdj, C.ok)
+    elseif action == "fuso" then
+      -- cicla: padrao -> Brasilia -> Eastern -> Pacifico -> padrao
+      local idx = 1
+      for i, f in ipairs(FUSOS) do
+        if (tonumber(cfg.fusoH) or 0) == f.h then idx = i end
+      end
+      local nxt = FUSOS[(idx % #FUSOS) + 1]
+      cfg.fusoH = nxt.h
+      aplicarHora(cfg)
+      saveConfig(cfg)
+      shared.refresh = true
+      setMsg(T.sFuso, C.ok)
     elseif action == "lang" then
       cfg.lang = (cfg.lang % #langs) + 1
       setLang(cfg.lang)
