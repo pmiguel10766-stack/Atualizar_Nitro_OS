@@ -8,6 +8,7 @@ return function(A, ...)
   local C, T, fs, readFile = A.C, A.T, A.fs, A.readFile
   local newTextArea, taKey, taClamp, taSetText, taText, taClick =
     A.newTextArea, A.taKey, A.taClamp, A.taSetText, A.taText, A.taClick
+  local taRows, taOffset = A.taRows, A.taOffset
   local CLIP = A.CLIP
 
   local KW = {}
@@ -72,7 +73,20 @@ return function(A, ...)
     return a, b
   end
 
+  -- retangulo: linhas y1..y2 e colunas c1..c2 (c2 exclusivo)
+  local function blockBounds()
+    if not (ta.block and ta.anchor) then return nil end
+    local y1, y2 = math.min(ta.anchor.y, ta.cy), math.max(ta.anchor.y, ta.cy)
+    local c1, c2 = math.min(ta.anchor.x, ta.cx), math.max(ta.anchor.x, ta.cx)
+    if y1 == y2 and c1 == c2 then return nil end
+    return y1, y2, c1, c2
+  end
+
   local function inSelection(idx, k0)
+    local y1, y2, c1, c2 = blockBounds()
+    if y1 then
+      return idx >= y1 and idx <= y2 and k0 >= c1 and k0 < c2
+    end
     local a, b = selBounds()
     if not a then return false end
     if idx < a.y or idx > b.y then return false end
@@ -82,6 +96,12 @@ return function(A, ...)
   end
 
   local function selText()
+    local y1, y2, c1, c2 = blockBounds()
+    if y1 then
+      local rows = {}
+      for i = y1, y2 do rows[#rows + 1] = usub(ta.lines[i] or "", c1 + 1, c2) end
+      return table.concat(rows, "\n")
+    end
     local a, b = selBounds()
     if not a then return nil end
     if a.y == b.y then return usub(ta.lines[a.y], a.x + 1, b.x) end
@@ -92,6 +112,18 @@ return function(A, ...)
   end
 
   local function deleteSel()
+    local y1, y2, c1, c2 = blockBounds()
+    if y1 then
+      for i = y1, y2 do
+        local line = ta.lines[i] or ""
+        ta.lines[i] = usub(line, 1, c1) .. usub(line, c2 + 1)
+      end
+      ta.cy, ta.cx = y1, c1
+      ta.anchor, ta.block = nil, false
+      ta.modified = true
+      taClamp(ta)
+      return true
+    end
     local a, b = selBounds()
     if not a then return false end
     local first = usub(ta.lines[a.y], 1, a.x) .. usub(ta.lines[b.y], b.x + 1)
@@ -212,26 +244,79 @@ return function(A, ...)
     end
   end
 
+  -- trecho da linha (a partir da coluna start0) com cores e selecao
+  local function drawSeg(idx, start0, y)
+    local line = ta.lines[idx]
+    rect(ta.x, y, ta.w, 1, C.panel)
+    if not line or line == "" then return end
+    local seg = usub(line, start0 + 1, start0 + ta.w)
+    if seg == "" then return end
+    if line:find("[\128-\255]") then
+      put(ta.x, y, seg, C.text, C.panel, ta.w)
+      return
+    end
+    local cols = colorsOf(line)
+    for j = 1, #seg do
+      local k = start0 + j
+      local sel = inSelection(idx, k - 1)
+      local bg = sel and C.accent or C.panel
+      local fg = sel and C.bg or (cols[k] or C.text)
+      put(ta.x + j - 1, y, seg:sub(j, j), fg, bg)
+    end
+  end
+
   win.body = function(self)
     rect(self.x + 1, self.y + 1, self.w - 2, self.h - 2, C.panel)
     put(ix, pathY, st.path or T.xNoName, C.dim, C.panel, iw)
     drawButtons(curButtons(), btnY)
 
-    for n = 0, ta.h - 1 do
-      local idx = ta.top + n
-      local y = ta.y + n
-      rect(ix, y, gutterW, 1, C.panel)
-      if ta.lines[idx] then
-        put(ix, y, string.format("%4d", idx), (idx == ta.cy) and C.accent or C.dim, C.panel)
+    if ta.wrap ~= false then
+      -- quebra automatica: uma linha logica pode ocupar varias linhas da tela
+      local w = math.max(1, ta.w)
+      local row, idx = 0, ta.top
+      while row < ta.h and ta.lines[idx] do
+        local n = taRows(ta, idx)
+        for k = 0, n - 1 do
+          if row >= ta.h then break end
+          local y = ta.y + row
+          rect(ix, y, gutterW, 1, C.panel)
+          if k == 0 then
+            put(ix, y, string.format("%4d", idx), (idx == ta.cy) and C.accent or C.dim, C.panel)
+          end
+          drawSeg(idx, k * w, y)
+          row = row + 1
+        end
+        idx = idx + 1
       end
-      drawLine(idx, y)
+      while row < ta.h do
+        rect(ix, ta.y + row, gutterW, 1, C.panel)
+        rect(ta.x, ta.y + row, ta.w, 1, C.panel)
+        row = row + 1
+      end
+    else
+      for n = 0, ta.h - 1 do
+        local idx = ta.top + n
+        local y = ta.y + n
+        rect(ix, y, gutterW, 1, C.panel)
+        if ta.lines[idx] then
+          put(ix, y, string.format("%4d", idx), (idx == ta.cy) and C.accent or C.dim, C.panel)
+        end
+        drawLine(idx, y)
+      end
     end
     -- cursor
-    if st.mode == "edit" and ta.cy >= ta.top and ta.cy < ta.top + ta.h then
+    if st.mode == "edit" and ta.cy >= ta.top then
       local line = ta.lines[ta.cy] or ""
       local ch = usub(line, ta.cx + 1, ta.cx + 1)
       if ch == "" then ch = " " end
-      put(ta.x + ta.cx - ta.left, ta.y + ta.cy - ta.top, ch, C.bg, C.accent)
+      if ta.wrap ~= false then
+        local r = taOffset(ta, ta.cy, ta.cx)
+        if r < ta.h then
+          put(ta.x + (ta.cx % math.max(1, ta.w)), ta.y + r, ch, C.bg, C.accent)
+        end
+      elseif ta.cy < ta.top + ta.h then
+        put(ta.x + ta.cx - ta.left, ta.y + ta.cy - ta.top, ch, C.bg, C.accent)
+      end
     end
 
     local statusY = win.y + win.h - 3
@@ -304,10 +389,12 @@ return function(A, ...)
     local arrow = (code == 200 or code == 208 or code == 203 or code == 205
       or code == 199 or code == 207 or code == 201 or code == 209)
     if arrow then
+      local alt = mods and mods.alt
       if shift then
         if not ta.anchor then ta.anchor = { y = ta.cy, x = ta.cx } end
+        ta.block = alt and true or false
       else
-        ta.anchor = nil
+        ta.anchor, ta.block = nil, false
       end
       return taKey(ta, char, code)
     end
