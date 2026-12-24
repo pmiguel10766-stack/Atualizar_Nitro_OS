@@ -5,7 +5,7 @@
 # Nitro OS
 
 Sistema operacional feito em Lua para o mod **OpenComputers** no Minecraft 1.7.10.
-Versão atual: **1.64**.
+Versão atual: **1.66**.
 
 ---
 
@@ -168,6 +168,8 @@ reboot
 
 ## 📝 Histórico recente
 
+- **1.66:** Editor de Texto e Editor Lua com quebra de linha automática (linhas longas quebram na largura da janela). Cursor, rolagem e clique acompanham a quebra.
+- **1.65:** comando `oppm install <nome>` no Terminal (mesma instalação segura do `install`).
 - **1.64:** Configurações → Hora e idioma: ajuste manual de hora (+/-15 min, zerar) e fuso (Padrão, Brasília, Eastern, Pacífico). O relógio do desktop e o bloqueio usam a hora ajustada.
 - **1.63:** AppStore baixa o ícone 8×6 dos apps com `logo = true` (Logo/<icon_id>.lua), valida e guarda em `/nitro/icons/`; o desktop usa esse ícone.
 - **1.62:** Monitor do Sistema (nativo, em `nitro/sys/`): RAM, disco, energia e tempo ligado; CPU marcada como n/d.
