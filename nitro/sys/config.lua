@@ -81,6 +81,7 @@ return function(A, cfg, shared, ...)
       local sv = cfg.saver or "off"
       local svTxt = (sv == "rain" and T.sSaverRain) or (sv == "black" and T.sSaverBlack) or T.sSaverOff
       add(T.sSaverT, svTxt, C.text, "saver")
+      add(T.sBattBar, (cfg.bateriaBar == true) and T.battOn or T.battOff, C.text, "batt")
 
     elseif id == "apps" then
       add(T.mStore, T.bOpen, C.dim, "open:store")
@@ -270,6 +271,11 @@ return function(A, cfg, shared, ...)
       saveConfig(cfg)
       shared.refresh = true
       setMsg(T.sAutoStart, C.ok)
+    elseif action == "batt" then
+      cfg.bateriaBar = not (cfg.bateriaBar == true)
+      saveConfig(cfg)
+      shared.refresh = true
+      setMsg(T.sBattBar, C.ok)
     elseif action == "saver" then
       local order = { "off", "rain", "black" }
       local cur = cfg.saver or "off"
